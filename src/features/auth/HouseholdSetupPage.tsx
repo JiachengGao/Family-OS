@@ -17,7 +17,11 @@ export function HouseholdSetupPage() {
       await createHousehold(name);
       navigate("/dashboard", { replace: true });
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Unable to create household.");
+      const message =
+        caught instanceof Error
+          ? caught.message
+          : "Unable to create household.";
+      setError(message);
     } finally {
       setSubmitting(false);
     }
