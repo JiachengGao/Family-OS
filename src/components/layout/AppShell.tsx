@@ -4,6 +4,7 @@ import {
   CircleDollarSign,
   LayoutDashboard,
   Languages,
+  LogOut,
   Menu,
   Settings,
   Sparkles,
@@ -13,6 +14,7 @@ import { useState } from "react";
 import { NavLink, Outlet } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Button } from "../ui/Button";
+import { useAuth } from "../../features/auth/useAuth";
 
 const navigation = [
   { key: "dashboard", icon: LayoutDashboard },
@@ -27,6 +29,7 @@ const mobileNavigation = navigation.filter(({ key }) => key !== "settings");
 
 export function AppShell() {
   const { t, i18n } = useTranslation();
+  const { signOut } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
 
   const toggleLanguage = () => {
@@ -67,6 +70,14 @@ export function AppShell() {
           <div className="grid h-9 w-9 place-items-center rounded-full bg-violet-100 text-sm font-bold text-violet-700">
             FO
           </div>
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => void signOut()}
+            aria-label={t("shell.signOut")}
+          >
+            <LogOut className="h-4 w-4" />
+          </Button>
         </div>
       </header>
 
