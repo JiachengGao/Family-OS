@@ -12,12 +12,15 @@ export default defineConfig({
       manifest: {
         name: "Family OS",
         short_name: "Family OS",
-        description: "A modern household management workspace.",
+        description:
+          "A private, mobile-first workspace for family plans, tasks, calendars, and finances.",
         theme_color: "#0f172a",
         background_color: "#f8fafc",
         display: "standalone",
         start_url: "/family-os/",
         scope: "/family-os/",
+        orientation: "portrait-primary",
+        categories: ["lifestyle", "productivity"],
         icons: [
           {
             src: "/family-os/pwa-192.svg",

@@ -6,21 +6,61 @@ const resources = {
     translation: {
       modules: {
         dashboard: "Dashboard",
-        calendar: "Family Calendar",
+        calendar: "Calendar",
         tasks: "Tasks",
-        finance: "Income & Expenses",
-        bills: "Bills",
-        assets: "Assets & Maintenance",
-        documents: "Family Documents",
+        finance: "Finance",
         assistant: "AI Assistant",
         settings: "Settings"
       },
       shell: {
+        workspace: "Our Family",
+        household: "Family workspace",
+        tagline: "Life, organized together",
         openMenu: "Open navigation",
         closeMenu: "Close navigation",
+        changeLanguage: "Change language",
         primaryNavigation: "Primary navigation",
-        placeholderDescription:
-          "The modular application shell is ready. Business workflows will be connected after the foundation is approved."
+        mobileNavigation: "Mobile navigation",
+        aiCardTitle: "A calmer family day",
+        aiCardDescription:
+          "AI assistance will connect securely in a later phase."
+      },
+      dashboard: {
+        kicker: "TODAY AT A GLANCE",
+        title: "Good evening, family",
+        description: "A calm overview of the plans and priorities that matter.",
+        quickAdd: "Quick add",
+        tasks: "Open tasks",
+        tasksDetail: "Nothing to review yet",
+        events: "Family events",
+        eventsDetail: "Your schedule will appear here",
+        balance: "Monthly balance",
+        balanceDetail: "Finance will be connected securely",
+        upcoming: "Coming up",
+        upcomingDetail: "No upcoming items yet",
+        today: "Today's flow",
+        todayDetail: "Your shared plans will appear in one place.",
+        ready: "Ready",
+        emptyTitle: "A clear day is a fresh start",
+        emptyDescription:
+          "Add a task or event when you are ready to plan together.",
+        assistantTitle: "Make room for what matters",
+        assistantDescription:
+          "The assistant will help summarize plans and prepare for the week.",
+        assistantAction: "Explore assistant"
+      },
+      placeholder: {
+        calendar:
+          "Bring family plans, appointments, and important moments into one shared calendar.",
+        tasks:
+          "Create shared priorities and keep everyone aligned without adding pressure.",
+        finance:
+          "Review household spending and planning through a private, secure finance view.",
+        assistant:
+          "The AI assistant will be available securely through Supabase in a later phase.",
+        settings:
+          "Manage household preferences, language, and account settings.",
+        comingSoon: "Ready for the next phase"
       }
     }
   },
@@ -28,21 +68,53 @@ const resources = {
     translation: {
       modules: {
         dashboard: "仪表盘",
-        calendar: "家庭日历",
+        calendar: "日历",
         tasks: "任务",
         finance: "收支",
-        bills: "账单",
-        assets: "资产与维护",
-        documents: "家庭文档",
         assistant: "AI 助手",
         settings: "设置"
       },
       shell: {
+        workspace: "我们的家庭",
+        household: "家庭工作区",
+        tagline: "让生活井然有序",
         openMenu: "打开导航",
         closeMenu: "关闭导航",
+        changeLanguage: "切换语言",
         primaryNavigation: "主导航",
-        placeholderDescription:
-          "模块化应用外壳已就绪。基础架构批准后，将连接具体业务流程。"
+        mobileNavigation: "移动导航",
+        aiCardTitle: "更轻松的家庭生活",
+        aiCardDescription: "AI 助手将在后续阶段通过安全方式接入。"
+      },
+      dashboard: {
+        kicker: "今日概览",
+        title: "晚上好，家庭",
+        description: "平静查看家庭计划与重要事项。",
+        quickAdd: "快速添加",
+        tasks: "待办任务",
+        tasksDetail: "暂无需要查看的事项",
+        events: "家庭日程",
+        eventsDetail: "日程将在这里显示",
+        balance: "月度余额",
+        balanceDetail: "收支功能将安全接入",
+        upcoming: "即将发生",
+        upcomingDetail: "暂无即将发生的事项",
+        today: "今日安排",
+        todayDetail: "共享计划将集中显示在这里。",
+        ready: "已就绪",
+        emptyTitle: "清爽的一天从简单开始",
+        emptyDescription: "准备好后，可以一起添加任务或日程。",
+        assistantTitle: "留出更多重要时光",
+        assistantDescription: "助手将在后续帮助整理计划并准备每周安排。",
+        assistantAction: "探索助手"
+      },
+      placeholder: {
+        calendar: "将家庭计划、预约和重要时刻汇聚到一个共享日历。",
+        tasks: "创建共同优先事项，让每个人保持清晰和协作。",
+        finance: "通过私密、安全的收支视图查看家庭支出与规划。",
+        assistant: "AI 助手将在后续阶段通过 Supabase 安全接入。",
+        settings: "管理家庭偏好、语言和账户设置。",
+        comingSoon: "已准备进入下一阶段"
       }
     }
   }
