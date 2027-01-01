@@ -10,11 +10,13 @@ import { LoginPage } from "./features/auth/LoginPage";
 import { ProtectedRoute } from "./features/auth/ProtectedRoute";
 import { HouseholdSetupPage } from "./features/auth/HouseholdSetupPage";
 import { HouseholdGate } from "./features/auth/HouseholdGate";
+import { ResetPasswordPage } from "./features/auth/ResetPasswordPage";
 
 export function App() {
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />
+      <Route path="/reset-password" element={<ResetPasswordPage />} />
       <Route element={<ProtectedRoute />}>
         <Route path="/household/new" element={<HouseholdSetupPage />} />
         <Route element={<HouseholdGate />}>
