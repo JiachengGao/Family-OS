@@ -34,6 +34,19 @@
 6. Confirm a normal member cannot update another member or invitation.
 7. Confirm a normal member cannot invite or revoke an invitation.
 
+## Diagnose household lookup redirects
+
+If creation succeeds but the app redirects back to household creation, run:
+
+```sql
+select hm.household_id, hm.user_id, hm.role, h.name
+from public.household_members hm
+join public.households h on h.id = hm.household_id
+where hm.user_id = auth.uid();
+```
+
+Run this while authenticated as the test user from the Supabase SQL Editor. The app now displays lookup errors instead of silently treating them as missing households.
+
 ## SQL type regeneration
 
 After schema changes, run:

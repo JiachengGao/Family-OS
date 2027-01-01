@@ -18,11 +18,30 @@ export async function createHousehold(name: string): Promise<string> {
 }
 
 export async function listMyHouseholds() {
-  const { data, error } = await supabase
+  const { data: memberships, error: membershipError } = await supabase
     .from("household_members")
-    .select("role, households(id, name)")
+    .select("household_id, role")
     .order("created_at", { ascending: true });
 
-  if (error) throw error;
-  return data;
+  if (membershipError) throw membershipError;
+  if (!memberships || memberships.length === 0) return [];
+
+  const householdIds = memberships.map(({ household_id }) => household_id);
+  const { data: households, error: householdError } = await supabase
+    .from("households")
+    .select("id, name")
+    .in("id", householdIds);
+
+  if (householdError) throw householdError;
+
+  const householdById = new Map(
+    (households ?? []).map((household) => [household.id, household])
+  );
+
+  return memberships.flatMap((membership) => {
+    const household = householdById.get(membership.household_id);
+    return household
+      ? [{ role: membership.role, households: household }]
+      : [];
+  });
 }
