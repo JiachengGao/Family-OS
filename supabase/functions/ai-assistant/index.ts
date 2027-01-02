@@ -497,7 +497,7 @@ Deno.serve(async (request) => {
     }));
 
     const geminiResponse = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(
         geminiApiKey
       )}`,
       {
@@ -519,10 +519,13 @@ Deno.serve(async (request) => {
         })
       }
     );
+    const geminiText = await geminiResponse.text();
     if (!geminiResponse.ok) {
-      throw new Error(`Gemini request failed (${geminiResponse.status}).`);
+      throw new Error(
+        `Gemini request failed (${geminiResponse.status}): ${geminiText}`
+      );
     }
-    const gemini = await geminiResponse.json();
+    const gemini = JSON.parse(geminiText);
     const candidate = gemini.candidates?.[0];
     const functionCall = candidate?.content?.parts?.find(
       (part: { functionCall?: unknown }) => part.functionCall
