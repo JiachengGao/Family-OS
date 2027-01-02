@@ -181,6 +181,59 @@ const writeTools = new Set<ToolName>([
   "create_task"
 ]);
 
+function timezoneOffset(timezone: string, date: Date): string {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: timezone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hourCycle: "h23",
+    timeZoneName: "shortOffset"
+  }).formatToParts(date);
+  const offset =
+    parts.find((part) => part.type === "timeZoneName")?.value ?? "GMT";
+  if (offset === "GMT") return "+00:00";
+  const match = offset.match(/GMT([+-])(\d{1,2})(?::(\d{2}))?/);
+  if (!match) return "+00:00";
+  return `${match[1]}${match[2].padStart(2, "0")}:${match[3] ?? "00"}`;
+}
+
+function normalizeIsoDateTime(value: unknown, timezone: string): unknown {
+  if (typeof value !== "string") return value;
+  if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2})?$/.test(value)) {
+    const localDate = new Date(`${value}:00Z`);
+    return value.replace(
+      /$/,
+      timezoneOffset(timezone, localDate)
+    );
+  }
+  return value;
+}
+
+function normalizeToolArgs(name: ToolName, args: ToolArgs): ToolArgs {
+  const normalized = { ...args };
+  if (name === "create_event") {
+    normalized.starts_at = normalizeIsoDateTime(
+      normalized.starts_at,
+      String(normalized.timezone ?? "America/Los_Angeles")
+    );
+    normalized.ends_at = normalizeIsoDateTime(
+      normalized.ends_at,
+      String(normalized.timezone ?? "America/Los_Angeles")
+    );
+  }
+  if (name === "create_task") {
+    normalized.due_at = normalizeIsoDateTime(
+      normalized.due_at,
+      "America/Los_Angeles"
+    );
+  }
+  return normalized;
+}
+
 function json(data: unknown, status = 200) {
   return new Response(JSON.stringify(data), {
     status,
@@ -507,7 +560,7 @@ Deno.serve(async (request) => {
           systemInstruction: {
             parts: [
               {
-                text: `You are Family OS's bilingual assistant. Respond in ${language}. Use the user's timezone ${timezone}. Relative dates must be resolved using that timezone. Ask for missing or ambiguous details. Never write a record unless the user confirms a preview. For writes, call the matching tool with complete arguments.`
+                text: `You are Family OS's bilingual assistant. Respond in ${language}. The current UTC time is ${new Date().toISOString()}. The user's timezone is ${timezone}. Resolve relative dates in that timezone. Appointment, meeting, calendar, dental, doctor, hospital, and "appointment" requests always map to create_event. Money purchase, spending, expense, or receipt requests map to create_expense. Always return ISO 8601 date-time strings with an explicit UTC offset for create_event starts_at and ends_at. Ask for missing or ambiguous details. Never write a record unless the user confirms a preview.`
               }
             ]
           },
@@ -540,7 +593,11 @@ Deno.serve(async (request) => {
     if (functionCall?.name) {
       const name = functionCall.name as ToolName;
       if (!(name in schemas)) throw new Error("Unsupported AI tool.");
-      const validation = validateTool(name, functionCall.args ?? {});
+      const normalizedArgs = normalizeToolArgs(
+        name,
+        functionCall.args ?? {}
+      );
+      const validation = validateTool(name, normalizedArgs);
       if (!validation.ok) {
         const clarification =
           language === "zh"
