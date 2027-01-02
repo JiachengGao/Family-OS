@@ -15,12 +15,18 @@ import { useEffect, useState } from "react";
 import { listMyHouseholds } from "../../services/households";
 import { listExpenses } from "../../services/expenses";
 import { listCalendarEvents } from "../../services/calendarEvents";
+import { listTasks } from "../../services/tasks";
+import type { CalendarEvent } from "../../services/calendarEvents";
+import type { FamilyTask } from "../../services/tasks";
 
 export function DashboardPage() {
   const { t } = useTranslation();
   const [expenseTotal, setExpenseTotal] = useState<number | null>(null);
   const [expenseCount, setExpenseCount] = useState<number | null>(null);
   const [eventCount, setEventCount] = useState<number | null>(null);
+  const [openTaskCount, setOpenTaskCount] = useState<number | null>(null);
+  const [upcomingEvents, setUpcomingEvents] = useState<CalendarEvent[]>([]);
+  const [upcomingTasks, setUpcomingTasks] = useState<FamilyTask[]>([]);
 
   useEffect(() => {
     let active = true;
@@ -31,11 +37,13 @@ export function DashboardPage() {
           setExpenseTotal(null);
           setExpenseCount(0);
           setEventCount(0);
+          setOpenTaskCount(0);
           return;
         }
-        const [expenses, events] = await Promise.all([
+        const [expenses, events, tasks] = await Promise.all([
           listExpenses(householdId),
-          listCalendarEvents(householdId)
+          listCalendarEvents(householdId),
+          listTasks(householdId)
         ]);
         if (!active) return;
         setExpenseTotal(
@@ -43,12 +51,36 @@ export function DashboardPage() {
         );
         setExpenseCount(expenses.length);
         setEventCount(events.length);
+        const openTasks = tasks.filter((task) => !task.completed_at);
+        setOpenTaskCount(openTasks.length);
+        const now = Date.now();
+        setUpcomingEvents(
+          events
+            .filter((event) => new Date(event.starts_at).getTime() >= now)
+            .sort(
+              (left, right) =>
+                new Date(left.starts_at).getTime() -
+                new Date(right.starts_at).getTime()
+            )
+            .slice(0, 5)
+        );
+        setUpcomingTasks(
+          openTasks
+            .filter((task) => task.due_at)
+            .sort(
+              (left, right) =>
+                new Date(left.due_at!).getTime() -
+                new Date(right.due_at!).getTime()
+            )
+            .slice(0, 5)
+        );
       })
       .catch(() => {
         if (active) {
           setExpenseTotal(null);
           setExpenseCount(null);
           setEventCount(null);
+          setOpenTaskCount(null);
         }
       });
     return () => {
@@ -79,8 +111,11 @@ export function DashboardPage() {
           {
             icon: CheckCircle2,
             label: t("dashboard.tasks"),
-            value: "—",
-            detail: t("dashboard.tasksDetail"),
+            value: openTaskCount === null ? "—" : String(openTaskCount),
+            detail:
+              openTaskCount === null
+                ? t("dashboard.tasksDetail")
+                : t("dashboard.openTaskCount", { count: openTaskCount }),
             tone: "bg-emerald-50 text-emerald-600"
           },
           {
@@ -109,8 +144,16 @@ export function DashboardPage() {
           {
             icon: Clock3,
             label: t("dashboard.upcoming"),
-            value: "—",
-            detail: t("dashboard.upcomingDetail"),
+            value:
+              upcomingEvents.length + upcomingTasks.length === 0
+                ? "0"
+                : String(upcomingEvents.length + upcomingTasks.length),
+            detail:
+              upcomingEvents.length + upcomingTasks.length === 0
+                ? t("dashboard.upcomingDetail")
+                : t("dashboard.upcomingCount", {
+                    count: upcomingEvents.length + upcomingTasks.length
+                  }),
             tone: "bg-sky-50 text-sky-600"
           }
         ].map(({ icon: Icon, label, value, detail, tone }) => (
@@ -142,15 +185,55 @@ export function DashboardPage() {
             <Badge>{t("dashboard.ready")}</Badge>
           </CardHeader>
           <CardContent>
-            <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50/70 p-8 text-center">
-              <CalendarDays className="mx-auto h-8 w-8 text-slate-300" />
-              <p className="mt-3 font-semibold text-slate-700">
-                {t("dashboard.emptyTitle")}
-              </p>
-              <p className="mt-1 text-sm text-slate-500">
-                {t("dashboard.emptyDescription")}
-              </p>
-            </div>
+            {upcomingEvents.length + upcomingTasks.length === 0 ? (
+              <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50/70 p-8 text-center">
+                <CalendarDays className="mx-auto h-8 w-8 text-slate-300" />
+                <p className="mt-3 font-semibold text-slate-700">
+                  {t("dashboard.emptyTitle")}
+                </p>
+                <p className="mt-1 text-sm text-slate-500">
+                  {t("dashboard.emptyDescription")}
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {[
+                  ...upcomingEvents.map((event) => ({
+                    id: `event-${event.id}`,
+                    title: event.title,
+                    time: new Date(event.starts_at),
+                    tone: "bg-violet-50 text-violet-700"
+                  })),
+                  ...upcomingTasks.map((task) => ({
+                    id: `task-${task.id}`,
+                    title: task.title,
+                    time: new Date(task.due_at!),
+                    tone: "bg-emerald-50 text-emerald-700"
+                  }))
+                ]
+                  .sort((left, right) => left.time.getTime() - right.time.getTime())
+                  .map((item) => (
+                    <div
+                      key={item.id}
+                      className="flex items-center gap-3 rounded-xl border border-slate-100 p-3"
+                    >
+                      <div
+                        className={`grid h-11 w-11 shrink-0 place-items-center rounded-xl ${item.tone}`}
+                      >
+                        <Clock3 className="h-5 w-5" />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="truncate font-semibold text-slate-900">
+                          {item.title}
+                        </p>
+                        <p className="text-xs text-slate-500">
+                          {item.time.toLocaleString()}
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+              </div>
+            )}
           </CardContent>
         </Card>
 

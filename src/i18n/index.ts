@@ -39,6 +39,8 @@ const resources = {
         balanceDetail: "Finance will be connected securely",
         expenseCount: "{{count}} saved expense",
         eventCount: "{{count}} saved event",
+        openTaskCount: "{{count}} open task",
+        upcomingCount: "{{count}} upcoming item",
         upcoming: "Coming up",
         upcomingDetail: "No upcoming items yet",
         today: "Today's flow",
@@ -69,6 +71,13 @@ const resources = {
         upcoming: "Family events",
         loading: "Loading family events…",
         empty: "No calendar events have been saved yet."
+      },
+      tasks: {
+        openCount: "Open tasks",
+        completedCount: "Completed tasks",
+        sharedTasks: "Shared family tasks",
+        loading: "Loading tasks…",
+        empty: "No tasks have been saved yet."
       },
       finance: {
         totalExpenses: "Total expenses",
@@ -128,6 +137,8 @@ const resources = {
         balanceDetail: "收支功能将安全接入",
         expenseCount: "已保存 {{count}} 条支出",
         eventCount: "已保存 {{count}} 条日程",
+        openTaskCount: "{{count}} 个待办任务",
+        upcomingCount: "{{count}} 个即将发生事项",
         upcoming: "即将发生",
         upcomingDetail: "暂无即将发生的事项",
         today: "今日安排",
@@ -151,6 +162,13 @@ const resources = {
         upcoming: "家庭日程",
         loading: "正在加载家庭日程…",
         empty: "暂无已保存的日程。"
+      },
+      tasks: {
+        openCount: "待办任务",
+        completedCount: "已完成任务",
+        sharedTasks: "家庭共享任务",
+        loading: "正在加载任务…",
+        empty: "暂无任务记录。"
       },
       finance: {
         totalExpenses: "支出总额",
