@@ -11,9 +11,38 @@ import { useTranslation } from "react-i18next";
 import { Button } from "../../components/ui/Button";
 import { Card, CardContent, CardHeader } from "../../components/ui/Card";
 import { Badge } from "../../components/ui/Badge";
+import { useEffect, useState } from "react";
+import { listMyHouseholds } from "../../services/households";
+import { listExpenses } from "../../services/expenses";
 
 export function DashboardPage() {
   const { t } = useTranslation();
+  const [expenseTotal, setExpenseTotal] = useState<number | null>(null);
+  const [expenseCount, setExpenseCount] = useState<number | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    void listMyHouseholds()
+      .then(async (households) => {
+        const householdId = households[0]?.households.id;
+        if (!householdId) return;
+        const expenses = await listExpenses(householdId);
+        if (!active) return;
+        setExpenseTotal(
+          expenses.reduce((sum, expense) => sum + Number(expense.amount), 0)
+        );
+        setExpenseCount(expenses.length);
+      })
+      .catch(() => {
+        if (active) {
+          setExpenseTotal(null);
+          setExpenseCount(null);
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   return (
     <section>
@@ -52,8 +81,14 @@ export function DashboardPage() {
           {
             icon: CircleDollarSign,
             label: t("dashboard.balance"),
-            value: "—",
-            detail: t("dashboard.balanceDetail"),
+            value:
+              expenseTotal === null
+                ? "—"
+                : `$${expenseTotal.toFixed(2)}`,
+            detail:
+              expenseCount === null
+                ? t("dashboard.balanceDetail")
+                : t("dashboard.expenseCount", { count: expenseCount }),
             tone: "bg-amber-50 text-amber-600"
           },
           {
