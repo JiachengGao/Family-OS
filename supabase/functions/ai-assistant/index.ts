@@ -529,12 +529,13 @@ Deno.serve(async (request) => {
       });
     }
 
-    await supabase.from("ai_messages").insert({
+    const userMessage = await supabase.from("ai_messages").insert({
       conversation_id: conversationId,
       household_id: householdId,
       role: "user",
       content: message
     });
+    if (userMessage.error) throw userMessage.error;
 
     const history = await supabase
       .from("ai_messages")
@@ -548,6 +549,12 @@ Deno.serve(async (request) => {
       role: item.role === "assistant" ? "model" : "user",
       parts: [{ text: item.content }]
     }));
+    if (contents.at(-1)?.role !== "user") {
+      contents.push({
+        role: "user",
+        parts: [{ text: message }]
+      });
+    }
 
     const geminiResponse = await fetch(
       `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(
