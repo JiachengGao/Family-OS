@@ -16,8 +16,8 @@ const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY");
 const schemas = {
   create_event: z.object({
     title: z.string().trim().min(1).max(200),
-    starts_at: z.string().datetime(),
-    ends_at: z.string().datetime().optional(),
+    starts_at: z.string().datetime({ offset: true }),
+    ends_at: z.string().datetime({ offset: true }).optional(),
     description: z.string().trim().max(1000).optional(),
     timezone: z.string().default("America/Los_Angeles")
   }),
@@ -38,12 +38,12 @@ const schemas = {
   create_task: z.object({
     title: z.string().trim().min(1).max(200),
     description: z.string().trim().max(1000).optional(),
-    due_at: z.string().datetime().optional()
+    due_at: z.string().datetime({ offset: true }).optional()
   }),
   search_events: z.object({
     query: z.string().trim().min(1).max(200).optional(),
-    from: z.string().datetime().optional(),
-    to: z.string().datetime().optional()
+    from: z.string().datetime({ offset: true }).optional(),
+    to: z.string().datetime({ offset: true }).optional()
   }),
   search_expenses: z.object({
     query: z.string().trim().min(1).max(200).optional(),
