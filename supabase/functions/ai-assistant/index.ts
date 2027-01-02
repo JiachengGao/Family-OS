@@ -1,5 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { z } from "https://esm.sh/zod@4";
+import * as chrono from "npm:chrono-node@2";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -214,6 +215,18 @@ function normalizeIsoDateTime(value: unknown, timezone: string): unknown {
   return value;
 }
 
+function parseRelativeDateExpression(
+  expression: string,
+  timezone: string,
+  now = new Date()
+): string | undefined {
+  const localNow = localDateInTimezone(timezone, now);
+  const reference = new Date(`${localNow}T12:00:00Z`);
+  const parsed = chrono.parseDate(expression, reference);
+  if (!parsed) return undefined;
+  return parsed.toISOString().slice(0, 10);
+}
+
 function localDateInTimezone(timezone: string, date = new Date()) {
   const parts = new Intl.DateTimeFormat("en-CA", {
     timeZone: timezone,
@@ -236,21 +249,10 @@ function resolveRelativeDate(
     return value;
   }
 
-  const currentDate = new Date(
-    `${localDateInTimezone(timezone, now)}T12:00:00Z`
-  );
-  const relativeDays =
-    /明天|tomorrow/i.test(message)
-      ? 1
-      : /今天|today/i.test(message)
-        ? 0
-        : /后天|day after tomorrow/i.test(message)
-          ? 2
-          : null;
-
-  if (relativeDays === null) return value;
-  currentDate.setUTCDate(currentDate.getUTCDate() + relativeDays);
-  return currentDate.toISOString().slice(0, 10);
+  const parsed =
+    parseRelativeDateExpression(message, timezone, now) ??
+    parseRelativeDateExpression(String(value ?? ""), timezone, now);
+  return parsed ?? value;
 }
 
 function resolveRelativeTime(
@@ -268,16 +270,23 @@ function resolveRelativeTime(
     return normalizeIsoDateTime(value, timezone);
   }
 
-  const explicitTime =
-    message.match(/下午\s*(\d{1,2})\s*(?:点|:|时)/)?.[1] ??
-    message.match(/下午\s*(\d{1,2})\s*(?:pm|PM)/)?.[1] ??
-    message.match(/(\d{1,2})\s*(?:pm|PM)/)?.[1];
-  const explicitHour = explicitTime ? Number(explicitTime) : null;
-  const date = resolveRelativeDate(undefined, message, timezone, now);
+  const localNow = localDateInTimezone(timezone, now);
+  const reference = new Date(`${localNow}T12:00:00Z`);
+  const parsed = chrono.parseDate(message, reference);
+  const date = parsed?.toISOString().slice(0, 10);
+  const hour = parsed?.getUTCHours();
+  const minute = parsed?.getUTCMinutes();
 
-  if (typeof date !== "string" || explicitHour === null) return value;
-  const hour = explicitHour === 12 ? 12 : explicitHour + 12;
-  const localValue = `${date}T${String(hour).padStart(2, "0")}:00:00`;
+  if (
+    typeof date !== "string" ||
+    typeof hour !== "number" ||
+    typeof minute !== "number"
+  ) {
+    return value;
+  }
+  const localValue = `${date}T${String(hour).padStart(2, "0")}:${String(
+    minute
+  ).padStart(2, "0")}:00`;
   return normalizeIsoDateTime(localValue, timezone);
 }
 
