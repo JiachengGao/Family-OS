@@ -68,7 +68,7 @@ const toolDeclarations = [
   {
     name: "create_event",
     description:
-      "Prepare an event for user confirmation. Ask for missing title or start time.",
+      "Prepare a calendar event for user confirmation. Use the activity named by the user as the title and preserve its context. Ask for missing title or start time.",
     parameters: {
       type: "object",
       properties: {
@@ -84,7 +84,7 @@ const toolDeclarations = [
   {
     name: "create_expense",
     description:
-      "Prepare an expense preview. Ask for missing amount, description, category, or date.",
+      "Prepare an expense preview only when the user describes money already spent or a purchase. Ask for missing amount, description, category, or date.",
     parameters: {
       type: "object",
       properties: {
@@ -99,7 +99,8 @@ const toolDeclarations = [
   },
   {
     name: "create_income",
-    description: "Prepare an income preview for user confirmation.",
+    description:
+      "Prepare an income preview only when the user describes money received or earned.",
     parameters: {
       type: "object",
       properties: {
@@ -114,7 +115,8 @@ const toolDeclarations = [
   },
   {
     name: "create_task",
-    description: "Prepare a task preview for user confirmation.",
+    description:
+      "Prepare a task preview when the request is actionable work rather than a scheduled appointment.",
     parameters: {
       type: "object",
       properties: {
@@ -413,12 +415,17 @@ function normalizeToolArgs(
     }
 
     normalized.title =
-      typeof normalized.title === "string" &&
-      normalized.title.trim().length > 0
-        ? normalized.title
-        : /牙医|dentist|dental/i.test(message)
-          ? "Dental appointment"
-          : "Appointment";
+      typeof normalized.title === "string"
+        ? normalized.title.trim()
+        : "";
+    if (!normalized.title) {
+      normalized.title =
+        /[一-龥]/.test(message)
+          ? message.replace(/\s*(明天|今天|昨天|下午|上午|晚上|点|日历|添加|预约).*/g, "").trim()
+          : message
+              .replace(/\b(tomorrow|today|yesterday|at|add|calendar|appointment)\b/gi, "")
+              .trim();
+    }
 
     normalized.ends_at = normalizeIsoDateTime(
       normalized.ends_at,
@@ -775,7 +782,14 @@ Deno.serve(async (request) => {
           systemInstruction: {
             parts: [
               {
-                text: `You are Family OS's bilingual assistant. Respond in ${language}. The current UTC time is ${new Date().toISOString()}. The user's local date is ${localDateInTimezone(timezone)} and timezone is ${timezone}. Resolve relative dates in that timezone. Appointment, meeting, calendar, dental, doctor, hospital, and "appointment" requests always map to create_event. Money purchase, spending, expense, or receipt requests map to create_expense. For create_expense/create_income, occurred_on must be the local ISO date. For create_event, starts_at and ends_at must be ISO 8601 date-time strings with an explicit UTC offset. Ask for missing or ambiguous details. Never write a record unless the user confirms a preview.`
+                text: `You are Family OS's bilingual assistant. Respond only in ${language}. Current UTC is ${new Date().toISOString()}; the user's local date is ${localDateInTimezone(timezone)} and timezone is ${timezone}. Classify intent from the complete utterance rather than keywords alone:
+- create_event for scheduled family activities, appointments, meetings, reminders tied to a future/past date and time, and calendar additions.
+- create_expense for money actually spent or purchases.
+- create_income for money received or earned.
+- create_task for actionable work with no specific calendar appointment.
+- search_* for read-only requests.
+- generate_summary for household summaries.
+Use create_event.title as a concise title derived from the user's own words and context. Do not invent a category or substitute a generic appointment label when the user names an activity. For ambiguous utterances, ask a clarifying question instead of guessing. Resolve relative dates in ${timezone}. For create_expense/create_income, occurred_on must be the local ISO date. For create_event starts_at/ends_at, emit offset-aware ISO 8601. Ask for missing or ambiguous details. Never write a record unless the user confirms a preview.`
               }
             ]
           },
