@@ -455,7 +455,7 @@ function validateTool(name: ToolName, args: ToolArgs) {
     return {
       ok: false as const,
       error: result.error.issues
-        .map((issue) => issue.message)
+        .map((issue) => `${issue.path.join(".")}: ${issue.message}`)
         .join("; ")
     };
   }
