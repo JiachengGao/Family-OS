@@ -213,22 +213,111 @@ function normalizeIsoDateTime(value: unknown, timezone: string): unknown {
   return value;
 }
 
-function normalizeToolArgs(name: ToolName, args: ToolArgs): ToolArgs {
+function localDateInTimezone(timezone: string, date = new Date()) {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: timezone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit"
+  }).formatToParts(date);
+  const get = (type: string) =>
+    parts.find((part) => part.type === type)?.value ?? "";
+  return `${get("year")}-${get("month")}-${get("day")}`;
+}
+
+function resolveRelativeDate(
+  value: unknown,
+  message: string,
+  timezone: string,
+  now = new Date()
+) {
+  if (typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    return value;
+  }
+
+  const currentDate = new Date(
+    `${localDateInTimezone(timezone, now)}T12:00:00Z`
+  );
+  const relativeDays =
+    /明天|tomorrow/i.test(message)
+      ? 1
+      : /今天|today/i.test(message)
+        ? 0
+        : /后天|day after tomorrow/i.test(message)
+          ? 2
+          : null;
+
+  if (relativeDays === null) return value;
+  currentDate.setUTCDate(currentDate.getUTCDate() + relativeDays);
+  return currentDate.toISOString().slice(0, 10);
+}
+
+function resolveRelativeTime(
+  value: unknown,
+  message: string,
+  timezone: string,
+  now = new Date()
+) {
+  if (
+    typeof value === "string" &&
+    /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2})?(?:Z|[+-]\d{2}:?\d{2})?$/.test(
+      value
+    )
+  ) {
+    return normalizeIsoDateTime(value, timezone);
+  }
+
+  const explicitTime =
+    message.match(/下午\s*(\d{1,2})\s*(?:点|:|时)/)?.[1] ??
+    message.match(/下午\s*(\d{1,2})\s*(?:pm|PM)/)?.[1] ??
+    message.match(/(\d{1,2})\s*(?:pm|PM)/)?.[1];
+  const explicitHour = explicitTime ? Number(explicitTime) : null;
+  const date = resolveRelativeDate(undefined, message, timezone, now);
+
+  if (typeof date !== "string" || explicitHour === null) return value;
+  const hour = explicitHour === 12 ? 12 : explicitHour + 12;
+  const localValue = `${date}T${String(hour).padStart(2, "0")}:00:00`;
+  return normalizeIsoDateTime(localValue, timezone);
+}
+
+function normalizeToolArgs(
+  name: ToolName,
+  args: ToolArgs,
+  message: string,
+  timezone: string,
+  now = new Date()
+): ToolArgs {
   const normalized = { ...args };
   if (name === "create_event") {
-    normalized.starts_at = normalizeIsoDateTime(
+    const startsAt = resolveRelativeTime(
       normalized.starts_at,
-      String(normalized.timezone ?? "America/Los_Angeles")
+      message,
+      timezone,
+      now
     );
+    normalized.starts_at = startsAt;
+    normalized.starts_at = normalizeIsoDateTime(
+      startsAt,
+      timezone
+    );
+    normalized.timezone = timezone;
     normalized.ends_at = normalizeIsoDateTime(
       normalized.ends_at,
-      String(normalized.timezone ?? "America/Los_Angeles")
+      timezone
+    );
+  }
+  if (name === "create_expense" || name === "create_income") {
+    normalized.occurred_on = resolveRelativeDate(
+      normalized.occurred_on,
+      message,
+      timezone,
+      now
     );
   }
   if (name === "create_task") {
     normalized.due_at = normalizeIsoDateTime(
       normalized.due_at,
-      "America/Los_Angeles"
+      timezone
     );
   }
   return normalized;
@@ -567,7 +656,7 @@ Deno.serve(async (request) => {
           systemInstruction: {
             parts: [
               {
-                text: `You are Family OS's bilingual assistant. Respond in ${language}. The current UTC time is ${new Date().toISOString()}. The user's timezone is ${timezone}. Resolve relative dates in that timezone. Appointment, meeting, calendar, dental, doctor, hospital, and "appointment" requests always map to create_event. Money purchase, spending, expense, or receipt requests map to create_expense. Always return ISO 8601 date-time strings with an explicit UTC offset for create_event starts_at and ends_at. Ask for missing or ambiguous details. Never write a record unless the user confirms a preview.`
+                text: `You are Family OS's bilingual assistant. Respond in ${language}. The current UTC time is ${new Date().toISOString()}. The user's local date is ${localDateInTimezone(timezone)} and timezone is ${timezone}. Resolve relative dates in that timezone. Appointment, meeting, calendar, dental, doctor, hospital, and "appointment" requests always map to create_event. Money purchase, spending, expense, or receipt requests map to create_expense. For create_expense/create_income, occurred_on must be the local ISO date. For create_event, starts_at and ends_at must be ISO 8601 date-time strings with an explicit UTC offset. Ask for missing or ambiguous details. Never write a record unless the user confirms a preview.`
               }
             ]
           },
@@ -602,7 +691,9 @@ Deno.serve(async (request) => {
       if (!(name in schemas)) throw new Error("Unsupported AI tool.");
       const normalizedArgs = normalizeToolArgs(
         name,
-        functionCall.args ?? {}
+        functionCall.args ?? {},
+        message,
+        timezone
       );
       const validation = validateTool(name, normalizedArgs);
       if (!validation.ok) {
