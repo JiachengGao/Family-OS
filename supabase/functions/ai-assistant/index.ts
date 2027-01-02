@@ -233,7 +233,7 @@ function timezoneOffsetAtLocal(
     Number(get("hour")),
     Number(get("minute"))
   );
-  const differenceMinutes = Math.round((targetUtc - localAsUtc) / 60000);
+  const differenceMinutes = Math.round((localAsUtc - targetUtc) / 60000);
   const sign = differenceMinutes >= 0 ? "+" : "-";
   const absolute = Math.abs(differenceMinutes);
   return `${sign}${String(Math.floor(absolute / 60)).padStart(2, "0")}:${String(
@@ -385,6 +385,41 @@ function normalizeToolArgs(
             )
           : undefined;
     normalized.timezone = timezone;
+
+    if (
+      /明天|tomorrow|今天|today|后天|day after tomorrow|昨天|yesterday/i.test(
+        message
+      )
+    ) {
+      const resolvedStart = resolveRelativeTime(
+        undefined,
+        message,
+        timezone,
+        now
+      );
+      if (
+        typeof resolvedStart === "string" &&
+        /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:00[+-]\d{2}:?\d{2}$/.test(
+          resolvedStart
+        )
+      ) {
+        normalized.starts_at = resolvedStart;
+        normalized.ends_at = resolvedStart.replace(
+          /T(\d{2}):(\d{2})/,
+          (_match, hour: string, minute: string) =>
+            `T${String((Number(hour) + 1) % 24).padStart(2, "0")}:${minute}`
+        );
+      }
+    }
+
+    normalized.title =
+      typeof normalized.title === "string" &&
+      normalized.title.trim().length > 0
+        ? normalized.title
+        : /牙医|dentist|dental/i.test(message)
+          ? "Dental appointment"
+          : "Appointment";
+
     normalized.ends_at = normalizeIsoDateTime(
       normalized.ends_at,
       timezone
