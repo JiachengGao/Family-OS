@@ -18,7 +18,10 @@ export function FinancePage() {
     void listMyHouseholds()
       .then(async (households) => {
         const householdId = households[0]?.households.id;
-        if (!householdId) return;
+        if (!householdId) {
+          setError("No household membership was returned.");
+          return;
+        }
         const rows = await listExpenses(householdId);
         if (active) setExpenses(rows);
       })

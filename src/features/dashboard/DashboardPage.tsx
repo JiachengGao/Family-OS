@@ -25,7 +25,11 @@ export function DashboardPage() {
     void listMyHouseholds()
       .then(async (households) => {
         const householdId = households[0]?.households.id;
-        if (!householdId) return;
+        if (!householdId) {
+          setExpenseTotal(null);
+          setExpenseCount(0);
+          return;
+        }
         const expenses = await listExpenses(householdId);
         if (!active) return;
         setExpenseTotal(
