@@ -204,11 +204,12 @@ function timezoneOffset(timezone: string, date: Date): string {
 function normalizeIsoDateTime(value: unknown, timezone: string): unknown {
   if (typeof value !== "string") return value;
   if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2})?$/.test(value)) {
-    const localDate = new Date(`${value}:00Z`);
-    return value.replace(
-      /$/,
-      timezoneOffset(timezone, localDate)
+    const offset = timezoneOffset(
+      timezone,
+      new Date(`${value.slice(0, 10)}T12:00:00Z`)
     );
+    const seconds = value.length === 16 ? ":00" : "";
+    return `${value}${seconds}${offset}`;
   }
   return value;
 }
@@ -296,10 +297,26 @@ function normalizeToolArgs(
       now
     );
     normalized.starts_at = startsAt;
-    normalized.starts_at = normalizeIsoDateTime(
-      startsAt,
-      timezone
-    );
+    const validStart =
+      typeof normalized.starts_at === "string" &&
+      /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:Z|[+-]\d{2}:?\d{2})$/.test(
+        normalized.starts_at
+      );
+    const validEnd =
+      typeof normalized.ends_at === "string" &&
+      /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:Z|[+-]\d{2}:?\d{2})$/.test(
+        normalized.ends_at
+      );
+    normalized.ends_at =
+      validEnd
+        ? normalized.ends_at
+        : validStart
+          ? normalized.starts_at.replace(
+              /T(\d{2}):(\d{2})/,
+              (_match, hour: string, minute: string) =>
+                `T${String((Number(hour) + 1) % 24).padStart(2, "0")}:${minute}`
+            )
+          : undefined;
     normalized.timezone = timezone;
     normalized.ends_at = normalizeIsoDateTime(
       normalized.ends_at,
