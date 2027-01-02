@@ -36,6 +36,17 @@ export interface AiResponse {
   result?: unknown;
 }
 
+export interface StoredAiMessage {
+  id: string;
+  role: "user" | "assistant" | "tool";
+  content: string;
+  tool_name: AiToolName | null;
+  tool_arguments: Record<string, unknown> | null;
+  tool_status: "preview" | "confirmed" | "rejected" | "completed" | null;
+  idempotency_key: string | null;
+  created_at: string;
+}
+
 export async function ensureConversation(householdId: string) {
   const {
     data: { user },
@@ -60,6 +71,21 @@ export async function ensureConversation(householdId: string) {
     .single();
   if (created.error) throw created.error;
   return created.data.id;
+}
+
+export async function listConversationMessages(
+  conversationId: string
+): Promise<StoredAiMessage[]> {
+  const { data, error } = await supabase
+    .from("ai_messages")
+    .select(
+      "id,role,content,tool_name,tool_arguments,tool_status,idempotency_key,created_at"
+    )
+    .eq("conversation_id", conversationId)
+    .order("created_at", { ascending: true });
+
+  if (error) throw error;
+  return (data ?? []) as StoredAiMessage[];
 }
 
 export async function sendAiMessage(input: {

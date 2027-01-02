@@ -5,6 +5,7 @@ import { Button } from "../../components/ui/Button";
 import { Card } from "../../components/ui/Card";
 import {
   ensureConversation,
+  listConversationMessages,
   sendAiMessage,
   type AiPreview,
   type AiResponse
@@ -34,9 +35,43 @@ export function AssistantPage() {
         const first = households[0];
         if (!first) throw new Error("Create a household before using AI.");
         const id = await ensureConversation(first.households.id);
+        const history = await listConversationMessages(id);
         if (active) {
           setHouseholdId(first.households.id);
           setConversationId(id);
+          setMessages(
+            history
+              .filter(
+                (item) =>
+                  item.role === "user" ||
+                  item.role === "assistant" ||
+                  item.tool_status === "preview"
+              )
+              .flatMap((item) => {
+                if (item.role === "tool") return [];
+                const preview =
+                  item.role === "assistant" &&
+                  item.tool_status === "preview" &&
+                  item.tool_name &&
+                  item.tool_arguments &&
+                  item.idempotency_key
+                    ? {
+                        status: "preview" as const,
+                        toolName: item.tool_name,
+                        toolArgs: item.tool_arguments,
+                        idempotencyKey: item.idempotency_key,
+                        message: item.content
+                      }
+                    : undefined;
+                return [
+                  {
+                    role: item.role as "user" | "assistant",
+                    text: item.content,
+                    preview
+                  }
+                ];
+              })
+          );
         }
       })
       .catch((caught) => {
