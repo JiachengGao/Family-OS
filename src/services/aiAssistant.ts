@@ -79,16 +79,30 @@ export async function sendAiMessage(input: {
   } = await supabase.auth.getSession();
   if (sessionError || !session) throw new Error("Authentication required.");
 
-  const { data, error } = await supabase.functions.invoke<AiResponse>(
-    "ai-assistant",
+  const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
+  const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
+  if (!supabaseUrl || !supabaseAnonKey) {
+    throw new Error("Supabase is not configured.");
+  }
+
+  const response = await fetch(
+    `${supabaseUrl}/functions/v1/ai-assistant`,
     {
-      body: input,
+      method: "POST",
       headers: {
+        "Content-Type": "application/json",
+        apikey: supabaseAnonKey,
         Authorization: `Bearer ${session.access_token}`
-      }
+      },
+      body: JSON.stringify(input)
     }
   );
-  if (error) throw error;
+  const data = (await response.json()) as AiResponse & {
+    message?: string;
+  };
+  if (!response.ok) {
+    throw new Error(data.message ?? `Assistant request failed (${response.status}).`);
+  }
   if (!data) throw new Error("The assistant returned no response.");
   return data;
 }
