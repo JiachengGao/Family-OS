@@ -212,6 +212,45 @@ function normalizeIsoDateTime(value: unknown, timezone: string): unknown {
     const seconds = value.length === 16 ? ":00" : "";
     return `${value}${seconds}${offset}`;
   }
+
+  function timezoneOffsetAtLocal(
+    timezone: string,
+    localDate: string,
+    hour: number,
+    minute: number
+  ) {
+    const targetUtc = Date.UTC(
+      Number(localDate.slice(0, 4)),
+      Number(localDate.slice(5, 7)) - 1,
+      Number(localDate.slice(8, 10)),
+      hour,
+      minute
+    );
+    const parts = new Intl.DateTimeFormat("en-US", {
+      timeZone: timezone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23"
+    }).formatToParts(new Date(targetUtc));
+    const get = (type: string) =>
+      parts.find((part) => part.type === type)?.value ?? "";
+    const localAsUtc = Date.UTC(
+      Number(get("year")),
+      Number(get("month")) - 1,
+      Number(get("day")),
+      Number(get("hour")),
+      Number(get("minute"))
+    );
+    const differenceMinutes = Math.round((targetUtc - localAsUtc) / 60000);
+    const sign = differenceMinutes >= 0 ? "+" : "-";
+    const absolute = Math.abs(differenceMinutes);
+    return `${sign}${String(Math.floor(absolute / 60)).padStart(2, "0")}:${String(
+      absolute % 60
+    ).padStart(2, "0")}`;
+  }
   return value;
 }
 
@@ -277,9 +316,22 @@ function resolveRelativeTime(
   const parsed =
     chrono.zh?.parseDate(message, reference) ??
     chrono.parseDate(message, reference);
-  const date = parsed?.toISOString().slice(0, 10);
-  const hour = parsed?.getUTCHours();
-  const minute = parsed?.getUTCMinutes();
+  const date =
+    parsed?.toISOString().slice(0, 10) ??
+    resolveRelativeDate(undefined, message, timezone, now);
+  const explicitChineseTime =
+    message.match(/下午\s*(\d{1,2})\s*(?:点|:|时)/)?.[1] ??
+    message.match(/下午\s*(\d{1,2})\s*(?:pm|PM)/)?.[1];
+  const explicitEnglishTime =
+    message.match(/(\d{1,2})\s*(?:pm|PM)/)?.[1];
+  let hour = parsed?.getUTCHours();
+  let minute = parsed?.getUTCMinutes();
+  const explicitHour = explicitChineseTime ?? explicitEnglishTime;
+  if (explicitHour) {
+    const parsedHour = Number(explicitHour);
+    hour = parsedHour === 12 ? 12 : parsedHour + 12;
+    minute = 0;
+  }
 
   if (
     typeof date !== "string" ||
@@ -288,10 +340,10 @@ function resolveRelativeTime(
   ) {
     return value;
   }
-  const localValue = `${date}T${String(hour).padStart(2, "0")}:${String(
+  const offset = timezoneOffsetAtLocal(timezone, date, hour, minute);
+  return `${date}T${String(hour).padStart(2, "0")}:${String(
     minute
-  ).padStart(2, "0")}:00`;
-  return normalizeIsoDateTime(localValue, timezone);
+  ).padStart(2, "0")}:00${offset}`;
 }
 
 function normalizeToolArgs(
