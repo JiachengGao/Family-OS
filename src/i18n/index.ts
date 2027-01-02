@@ -62,6 +62,19 @@ const resources = {
         settings:
           "Manage household preferences, language, and account settings.",
         comingSoon: "Ready for the next phase"
+      },
+      assistant: {
+        kicker: "FAMILY AI",
+        title: "Family assistant",
+        description:
+          "Plan and review household work in English or Simplified Chinese.",
+        welcome: "How can I help with your family today?",
+        examples:
+          "Try: Add my Monday hospital appointment to the calendar.",
+        confirm: "Confirm and save",
+        thinking: "Thinking…",
+        placeholder: "Ask or describe what you want to do…",
+        loading: "Loading assistant…"
       }
     }
   },
@@ -117,6 +130,17 @@ const resources = {
         assistant: "AI 助手将在后续阶段通过 Supabase 安全接入。",
         settings: "管理家庭偏好、语言和账户设置。",
         comingSoon: "已准备进入下一阶段"
+      },
+      assistant: {
+        kicker: "家庭 AI",
+        title: "家庭助手",
+        description: "使用中文或英文规划和查看家庭事项。",
+        welcome: "今天我能如何帮助您的家庭？",
+        examples: "例如：把下周一的医院正骨预约添加到日历。",
+        confirm: "确认并保存",
+        thinking: "正在思考…",
+        placeholder: "输入您想处理的家庭事项…",
+        loading: "正在加载助手…"
       }
     }
   }
