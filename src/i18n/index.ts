@@ -63,6 +63,13 @@ const resources = {
           "Manage household preferences, language, and account settings.",
         comingSoon: "Ready for the next phase"
       },
+      finance: {
+        totalExpenses: "Total expenses",
+        entryCount: "Expense entries",
+        recentExpenses: "Recent expenses",
+        loading: "Loading expenses…",
+        empty: "No expenses have been saved yet."
+      },
       assistant: {
         kicker: "FAMILY AI",
         title: "Family assistant",
@@ -130,6 +137,13 @@ const resources = {
         assistant: "AI 助手将在后续阶段通过 Supabase 安全接入。",
         settings: "管理家庭偏好、语言和账户设置。",
         comingSoon: "已准备进入下一阶段"
+      },
+      finance: {
+        totalExpenses: "支出总额",
+        entryCount: "支出记录",
+        recentExpenses: "近期支出",
+        loading: "正在加载支出…",
+        empty: "暂无支出记录。"
       },
       assistant: {
         kicker: "家庭 AI",
