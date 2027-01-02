@@ -73,9 +73,20 @@ export async function sendAiMessage(input: {
   idempotencyKey?: string;
   confirmed?: boolean;
 }) {
+  const {
+    data: { session },
+    error: sessionError
+  } = await supabase.auth.getSession();
+  if (sessionError || !session) throw new Error("Authentication required.");
+
   const { data, error } = await supabase.functions.invoke<AiResponse>(
     "ai-assistant",
-    { body: input }
+    {
+      body: input,
+      headers: {
+        Authorization: `Bearer ${session.access_token}`
+      }
+    }
   );
   if (error) throw error;
   if (!data) throw new Error("The assistant returned no response.");
