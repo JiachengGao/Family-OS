@@ -222,7 +222,9 @@ function parseRelativeDateExpression(
 ): string | undefined {
   const localNow = localDateInTimezone(timezone, now);
   const reference = new Date(`${localNow}T12:00:00Z`);
-  const parsed = chrono.parseDate(expression, reference);
+  const parsed =
+    chrono.zh?.parseDate(expression, reference) ??
+    chrono.parseDate(expression, reference);
   if (!parsed) return undefined;
   return parsed.toISOString().slice(0, 10);
 }
@@ -272,7 +274,9 @@ function resolveRelativeTime(
 
   const localNow = localDateInTimezone(timezone, now);
   const reference = new Date(`${localNow}T12:00:00Z`);
-  const parsed = chrono.parseDate(message, reference);
+  const parsed =
+    chrono.zh?.parseDate(message, reference) ??
+    chrono.parseDate(message, reference);
   const date = parsed?.toISOString().slice(0, 10);
   const hour = parsed?.getUTCHours();
   const minute = parsed?.getUTCMinutes();
