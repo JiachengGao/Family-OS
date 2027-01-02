@@ -184,26 +184,6 @@ const writeTools = new Set<ToolName>([
   "create_task"
 ]);
 
-function timezoneOffset(timezone: string, date: Date): string {
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone: timezone,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-    hourCycle: "h23",
-    timeZoneName: "shortOffset"
-  }).formatToParts(date);
-  const offset =
-    parts.find((part) => part.type === "timeZoneName")?.value ?? "GMT";
-  if (offset === "GMT") return "+00:00";
-  const match = offset.match(/GMT([+-])(\d{1,2})(?::(\d{2}))?/);
-  if (!match) return "+00:00";
-  return `${match[1]}${match[2].padStart(2, "0")}:${match[3] ?? "00"}`;
-}
-
 function timezoneOffsetAtLocal(
   timezone: string,
   localDate: string,

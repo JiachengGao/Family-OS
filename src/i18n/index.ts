@@ -38,6 +38,7 @@ const resources = {
         balance: "Monthly balance",
         balanceDetail: "Finance will be connected securely",
         expenseCount: "{{count}} saved expense",
+        eventCount: "{{count}} saved event",
         upcoming: "Coming up",
         upcomingDetail: "No upcoming items yet",
         today: "Today's flow",
@@ -63,6 +64,11 @@ const resources = {
         settings:
           "Manage household preferences, language, and account settings.",
         comingSoon: "Ready for the next phase"
+      },
+      calendar: {
+        upcoming: "Family events",
+        loading: "Loading family events…",
+        empty: "No calendar events have been saved yet."
       },
       finance: {
         totalExpenses: "Total expenses",
@@ -121,6 +127,7 @@ const resources = {
         balance: "月度余额",
         balanceDetail: "收支功能将安全接入",
         expenseCount: "已保存 {{count}} 条支出",
+        eventCount: "已保存 {{count}} 条日程",
         upcoming: "即将发生",
         upcomingDetail: "暂无即将发生的事项",
         today: "今日安排",
@@ -139,6 +146,11 @@ const resources = {
         assistant: "AI 助手将在后续阶段通过 Supabase 安全接入。",
         settings: "管理家庭偏好、语言和账户设置。",
         comingSoon: "已准备进入下一阶段"
+      },
+      calendar: {
+        upcoming: "家庭日程",
+        loading: "正在加载家庭日程…",
+        empty: "暂无已保存的日程。"
       },
       finance: {
         totalExpenses: "支出总额",

@@ -14,11 +14,13 @@ import { Badge } from "../../components/ui/Badge";
 import { useEffect, useState } from "react";
 import { listMyHouseholds } from "../../services/households";
 import { listExpenses } from "../../services/expenses";
+import { listCalendarEvents } from "../../services/calendarEvents";
 
 export function DashboardPage() {
   const { t } = useTranslation();
   const [expenseTotal, setExpenseTotal] = useState<number | null>(null);
   const [expenseCount, setExpenseCount] = useState<number | null>(null);
+  const [eventCount, setEventCount] = useState<number | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -28,19 +30,25 @@ export function DashboardPage() {
         if (!householdId) {
           setExpenseTotal(null);
           setExpenseCount(0);
+          setEventCount(0);
           return;
         }
-        const expenses = await listExpenses(householdId);
+        const [expenses, events] = await Promise.all([
+          listExpenses(householdId),
+          listCalendarEvents(householdId)
+        ]);
         if (!active) return;
         setExpenseTotal(
           expenses.reduce((sum, expense) => sum + Number(expense.amount), 0)
         );
         setExpenseCount(expenses.length);
+        setEventCount(events.length);
       })
       .catch(() => {
         if (active) {
           setExpenseTotal(null);
           setExpenseCount(null);
+          setEventCount(null);
         }
       });
     return () => {
@@ -78,8 +86,11 @@ export function DashboardPage() {
           {
             icon: CalendarDays,
             label: t("dashboard.events"),
-            value: "—",
-            detail: t("dashboard.eventsDetail"),
+            value: eventCount === null ? "—" : String(eventCount),
+            detail:
+              eventCount === null
+                ? t("dashboard.eventsDetail")
+                : t("dashboard.eventCount", { count: eventCount }),
             tone: "bg-violet-50 text-violet-600"
           },
           {
