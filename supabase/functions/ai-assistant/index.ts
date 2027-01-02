@@ -202,54 +202,56 @@ function timezoneOffset(timezone: string, date: Date): string {
   return `${match[1]}${match[2].padStart(2, "0")}:${match[3] ?? "00"}`;
 }
 
+function timezoneOffsetAtLocal(
+  timezone: string,
+  localDate: string,
+  hour: number,
+  minute: number
+) {
+  const targetUtc = Date.UTC(
+    Number(localDate.slice(0, 4)),
+    Number(localDate.slice(5, 7)) - 1,
+    Number(localDate.slice(8, 10)),
+    hour,
+    minute
+  );
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: timezone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23"
+  }).formatToParts(new Date(targetUtc));
+  const get = (type: string) =>
+    parts.find((part) => part.type === type)?.value ?? "";
+  const localAsUtc = Date.UTC(
+    Number(get("year")),
+    Number(get("month")) - 1,
+    Number(get("day")),
+    Number(get("hour")),
+    Number(get("minute"))
+  );
+  const differenceMinutes = Math.round((targetUtc - localAsUtc) / 60000);
+  const sign = differenceMinutes >= 0 ? "+" : "-";
+  const absolute = Math.abs(differenceMinutes);
+  return `${sign}${String(Math.floor(absolute / 60)).padStart(2, "0")}:${String(
+    absolute % 60
+  ).padStart(2, "0")}`;
+}
+
 function normalizeIsoDateTime(value: unknown, timezone: string): unknown {
   if (typeof value !== "string") return value;
   if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2})?$/.test(value)) {
-    const offset = timezoneOffset(
+    const offset = timezoneOffsetAtLocal(
       timezone,
-      new Date(`${value.slice(0, 10)}T12:00:00Z`)
+      value.slice(0, 10),
+      Number(value.slice(11, 13)),
+      Number(value.slice(14, 16))
     );
     const seconds = value.length === 16 ? ":00" : "";
     return `${value}${seconds}${offset}`;
-  }
-
-  function timezoneOffsetAtLocal(
-    timezone: string,
-    localDate: string,
-    hour: number,
-    minute: number
-  ) {
-    const targetUtc = Date.UTC(
-      Number(localDate.slice(0, 4)),
-      Number(localDate.slice(5, 7)) - 1,
-      Number(localDate.slice(8, 10)),
-      hour,
-      minute
-    );
-    const parts = new Intl.DateTimeFormat("en-US", {
-      timeZone: timezone,
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-      hour: "2-digit",
-      minute: "2-digit",
-      hourCycle: "h23"
-    }).formatToParts(new Date(targetUtc));
-    const get = (type: string) =>
-      parts.find((part) => part.type === type)?.value ?? "";
-    const localAsUtc = Date.UTC(
-      Number(get("year")),
-      Number(get("month")) - 1,
-      Number(get("day")),
-      Number(get("hour")),
-      Number(get("minute"))
-    );
-    const differenceMinutes = Math.round((targetUtc - localAsUtc) / 60000);
-    const sign = differenceMinutes >= 0 ? "+" : "-";
-    const absolute = Math.abs(differenceMinutes);
-    return `${sign}${String(Math.floor(absolute / 60)).padStart(2, "0")}:${String(
-      absolute % 60
-    ).padStart(2, "0")}`;
   }
   return value;
 }
